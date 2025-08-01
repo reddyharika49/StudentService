@@ -1,0 +1,50 @@
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  endpoint:
+    health:
+      show-details: always
+
+resilience4j:
+  retry:
+    instances:
+      feeServiceRetry:
+        max-attempts: 3                    # Number of retry attempts before giving up
+        wait-duration: 2s                  # Wait time between retries
+        retry-exceptions:                 # Only retry for these exception types
+          - feign.FeignException
+        fail-after-max-attempts: true     # If all retries fail, throw last exception
+
+      smsServiceRetry:
+        max-attempts: 3
+        wait-duration: 2s
+        retry-exceptions:
+          - feign.FeignException
+        fail-after-max-attempts: true
+
+  circuitbreaker:
+    instances:
+      feeServiceCB:
+        sliding-window-type: COUNT_BASED        # Use a count-based window (vs time-based)
+        sliding-window-size: 5                  # Number of calls to consider for failure rate
+        failure-rate-threshold: 50              # If 50% of the last 5 calls fail, open the circuit
+        wait-duration-in-open-state: 5s         # Stay open for 5 seconds before moving to half-open
+        minimum-number-of-calls: 3              # Require at least 3 calls before evaluating failure rate
+        permitted-number-of-calls-in-half-open-state: 2  # Allow 2 test calls in half-open state
+        automatic-transition-from-open-to-half-open-enabled: true # Let circuit auto move to half-open
+
+      smsServiceCB:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 5s
+        minimum-number-of-calls: 3
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
+
+logging:
+  level:
+    io.github.resilience4j.retry: DEBUG
+    io.github.resilience4j.circuitbreaker: DEBUG
